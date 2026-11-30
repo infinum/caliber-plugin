@@ -80,6 +80,8 @@ def repository_of(url):
         try:
             parts = urlsplit(url)
             host, path = parts.hostname or "", parts.path
+            if parts.scheme == "file":           # a folder on this machine, never sent
+                return None
         except ValueError:
             return None
     else:
