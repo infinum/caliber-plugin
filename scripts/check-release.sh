@@ -3,8 +3,8 @@
 #   - plugin.json's version equals the plugin_version that commands/status.md, setup.md and setup-usage.md
 #     pass, and the two setup commands name the plugin's sync script;
 #   - .mcp.json's server has no headers (they are part of the sign-in's key), its URL is .../mcp/plugin, and its
-#     headersHelper is scripts/repo-header with the project folder on a quoted heredoc (from 1.11.0; never in the
-#     command's own words, which a shell reads);
+#     headersHelper is scripts/repo-header.py with no folder in the command (from 1.11.0: a shell reads the
+#     command, so a folder's name in it could run as code; the script finds the session's folder itself);
 #   - scripts/agent-post-push.sh, pre-push, sync.py, check-on-push.sh and stamp-invoker.py are the server's files for their hooks
 #     version (scripts/server-hooks.sha256, and the files themselves when CALIBER_SERVER_DIR names a checkout of
 #     infinum/caliber), of one hooks version, and executable;
@@ -67,17 +67,16 @@ for name, server in servers.items():
         bad.append(f"server '{name}' has headers")
     if not str(server.get("url", "")).endswith("/mcp/plugin"):
         bad.append(f"server '{name}' url does not end in /mcp/plugin")
-    helper = ("\"${CLAUDE_PLUGIN_ROOT}/scripts/repo-header\" <<'CALIBER_PROJECT_DIR'\n"
-              "${CLAUDE_PROJECT_DIR}\nCALIBER_PROJECT_DIR")
+    helper = 'python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/repo-header.py"'
     if server.get("headersHelper") != helper:
-        bad.append(f"server '{name}' headersHelper is not the repo-header heredoc")
+        bad.append(f"server '{name}' headersHelper is not {helper}")
 for b in bad:
     print(f"check-release: .mcp.json: {b}", file=sys.stderr)
 sys.exit(1 if bad else 0)
 PY
 
 # 2b. The repository header's script (Skills over MCP, from 1.11.0).
-[ -x "$plugin/scripts/repo-header" ] || fail "scripts/repo-header is missing or not executable"
+[ -f "$plugin/scripts/repo-header.py" ] || fail "scripts/repo-header.py is missing"
 
 # 3. The hook scripts: the server's, byte for byte, of one hooks version. A pin line without a file name is
 #    agent-post-push.sh's. From hooks version 18 the plugin ships all four (setup copies them), from 20 also

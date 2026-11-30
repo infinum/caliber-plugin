@@ -3,7 +3,7 @@
     "caliber": {
       "type": "http",
       "url": "${CALIBER_URL:-https://app.caliberhq.io}/mcp/plugin",
-      "headersHelper": "\"${CLAUDE_PLUGIN_ROOT}/scripts/repo-header\" <<'CALIBER_PROJECT_DIR'\n${CLAUDE_PROJECT_DIR}\nCALIBER_PROJECT_DIR"
+      "headersHelper": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/repo-header.py\""
     }
   }
 }
