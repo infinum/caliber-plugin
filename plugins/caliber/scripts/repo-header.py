@@ -54,20 +54,55 @@ def parent_of(pid):
         return None
 
 
+def command_of(pid):
+    """A process's first two arguments: /proc on Linux, ps on macOS; [] when unknown."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as cmdline:
+            return [arg.decode(errors="replace") for arg in cmdline.read().split(b"\0")[:2]]
+    except OSError:
+        pass
+    try:
+        out = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True,
+                             text=True, timeout=TIMEOUT).stdout
+        return out.split()[:2]
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def is_claude(pid):
+    """Claude Code itself: its native binary (`claude`, or a file of
+    `~/.local/share/claude/versions/`), or Node running the npm package `@anthropic-ai/claude-code`.
+    Only the program and its first argument are read: this helper's own command names the plugin's
+    folder, which is under `~/.claude`."""
+    args = command_of(pid)
+    if not args:
+        return False
+    program = args[0].replace("\\", "/")
+    if os.path.basename(program) == "claude" or "/claude/versions/" in program:
+        return True
+    return len(args) > 1 and "/@anthropic-ai/claude-code/" in args[1].replace("\\", "/")
+
+
 def session_folder():
-    """The first working folder, from this process up the tree, that is not the plugin's own:
-    Claude Code runs a plugin's helper in the plugin's folder, and its own working folder is the
-    session's."""
+    """The session's folder: the working folder of the Claude Code process above this one, even
+    one inside the plugin. When no process up the tree is recognisably Claude Code, the first
+    working folder that is not the plugin's own (Claude Code runs a plugin's helper in the
+    plugin's folder)."""
     plugin = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    found, pid = os.getcwd(), os.getppid()
+    chain, pid = [], os.getppid()
     for _ in range(DEPTH):
+        if not pid or pid <= 1:
+            break
+        if is_claude(pid):
+            found = cwd_of(pid)
+            return found if found and os.path.isdir(found) else None
+        chain.append(cwd_of(pid))
+        pid = parent_of(pid)
+    for found in [os.getcwd(), *chain]:
         if found and os.path.isdir(found):
             real = os.path.realpath(found)
             if real != plugin and not real.startswith(plugin + os.sep):
                 return found
-        if not pid or pid <= 1:
-            return None
-        found, pid = cwd_of(pid), parent_of(pid)
     return None
 
 
