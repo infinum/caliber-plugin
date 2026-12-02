@@ -140,6 +140,20 @@ you sign in to each instance once. A plugin installed from your Claude account h
 always connects to `https://app.caliberhq.io`: reach another instance with the terminal install or a
 connector.
 
+## Skills over MCP
+
+From 1.11.0 the plugin's Caliber server also tells Caliber which repository a session works in, so Claude Code
+lists that repository's Caliber skills among its own (`/plugin_caliber_caliber:<skill>`), beside the groups your
+organization lists for everyone. Its `headersHelper`, `scripts/repo-header.py` (run with `python3 -I`), runs when
+Claude Code connects: it finds the session's folder (the working folder of the Claude Code process), reads its
+`origin` remote and sends it as the header `X-Caliber-Repo` (host and path, never a credential). The folder never
+enters the command, which a shell reads. Outside a clone it sends nothing. It never sends `Authorization`, so your
+sign-in stays as it is.
+
+Skills over MCP need Claude Code v2.1.331 or later and a Caliber instance that serves MCP revision 2026-07-28. On
+Team and Enterprise, an admin turns on Skills over MCP for the Caliber connector, and sets
+`disableDirectMcpSkills` to false in Claude Code's managed settings for the plugin's server.
+
 ## CI and clients that cannot sign in
 
 CI and clients that cannot sign in use a project token from the project's Connect tab in Caliber; the plugin

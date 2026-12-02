@@ -2,7 +2,8 @@
   "mcpServers": {
     "caliber": {
       "type": "http",
-      "url": "${CALIBER_URL:-https://app.caliberhq.io}/mcp/plugin"
+      "url": "${CALIBER_URL:-https://app.caliberhq.io}/mcp/plugin",
+      "headersHelper": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/repo-header.py\""
     }
   }
 }
